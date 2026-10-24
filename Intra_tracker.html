@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0D0C0B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Achu Pulse — Voice-First Activity, Pomodoro & Luminous Shader Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Hide scrollbars on horizontal mode selectors */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Elevate & Glow Button Physics — NEVER pops/scales out, only elevates and glows */
+    .glow-elevate-btn {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+      transform: translateY(0px);
+      cursor: pointer;
+      user-select: none;
+    }
+    .glow-elevate-btn:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.06);
+    }
+    .glow-elevate-btn:active,
+    .glow-elevate-btn.is-elevated {
+      transform: translateY(-4px);
+      filter: brightness(1.12);
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full transition-colors duration-500 pb-28 selection:bg-amber-500 selection:text-black" id="app-body">
+
+  <!-- Ambient Top Thermal Glow -->
+  <div id="ambient-top-glow" class="fixed top-0 left-0 right-0 h-64 pointer-events-none opacity-25 blur-3xl z-0"></div>
+
+  <!-- TOP STICKY HEADER -->
+  <header id="app-header" class="sticky top-0 z-40 backdrop-blur-2xl border-b px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Active Color Theory Badge -->
+      <div class="flex items-center gap-3">
+        <div id="brand-logo-box" class="w-10 h-10 rounded-2xl flex items-center justify-center font-black text-lg shadow-lg text-black">
+          🔥
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight">ACHU PULSE</h1>
+            <span id="header-mode-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-black">
+              📚🔥 Study Mode
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-xs opacity-75">
+            Standalone HTML5 Voice-First Notion Tracker & Luminous Shader PWA
+          </p>
+        </div>
+      </div>
+
+      <!-- 24-Hour Daily Clock + System Alerts Trigger -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="clock-pill" class="px-3 py-1.5 rounded-xl border flex items-center gap-2 text-xs font-mono" title="24-Hour Clock resets daily at 12:00 AM">
+          <span>🕛</span>
+          <span id="live-24h-time" class="font-bold tracking-wider">00:00:00</span>
+          <span id="live-24h-pct" class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded font-sans font-semibold">0.0% of 24h</span>
+        </div>
+
+        <button id="btn-enable-alerts" type="button" class="glow-elevate-btn px-3 py-1.5 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5">
+          <span>🔔</span>
+          <span class="hidden sm:inline">Enable Alerts</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOP NOTIFICATION & MODE STREAM -->
+  <div class="relative z-20 max-w-5xl mx-auto px-4 pt-3 space-y-2.5">
+    <!-- Standalone HTML / PWA Info Banner -->
+    <div id="pwa-banner" class="rounded-2xl p-3 sm:px-4 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-medium shadow-lg text-black">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">📲</span>
+        <span>
+          <strong>Standalone HTML App Ready:</strong> Open in <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> on Android or PC for live Voice Mic recognition &amp; Add to Home Screen! (Note: Brave blocks Google’s Web Speech API by default unless running in Chrome/Edge).
+        </span>
+      </div>
+      <button id="btn-close-pwa-banner" type="button" class="px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 text-black font-bold text-xs transition cursor-pointer">
+        Got it ✕
+      </button>
+    </div>
+
+    <!-- Dual-Gradient Live Notification Toast -->
+    <div id="notif-outer-frame" class="rounded-2xl p-[1.5px] transition-all duration-300">
+      <div id="notif-inner-box" class="rounded-[14px] px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="notif-dot" class="w-2.5 h-2.5 rounded-full shrink-0 animate-pulse"></span>
+          <div class="truncate text-xs sm:text-sm">
+            <span id="notif-title" class="font-bold mr-2">🕛 24-Hour Daily Cycle Active</span>
+            <span id="notif-msg" class="opacity-90">Achu, your 24h cycle started at 12:00 AM. Voice Temp Vault &amp; Smart Alerts are armed 🔥</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="notif-time" class="text-[11px] opacity-70 font-mono">12:00 AM</span>
+          <button id="btn-next-notif" type="button" class="hidden text-xs px-2 py-0.5 rounded-md border border-white/15 hover:bg-white/10 cursor-pointer">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Color Theory Quick Mode Bar -->
+    <div id="quick-mode-bar" class="flex items-center gap-2 overflow-x-auto py-1.5 no-scrollbar"></div>
+  </div>
+
+  <!-- MAIN CONTENT VIEWS -->
+  <main class="relative z-10 max-w-5xl mx-auto px-4 pt-3 space-y-5">
+
+    <!-- ==================================================================
+         TAB 1: COMMAND HUB (SHADER CARD VOICE + EDITABLE POMODORO + 24H SCHEDULE + TEMP VAULT)
+    =================================================================== -->
+    <section id="tab-hub" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- LEFT 7 COLS: REACT BITS LUMINOUS FLAME SHADER CARD (VOICE ASSISTANT) -->
+        <div class="lg:col-span-7">
+          <div id="shader-frame-voice" class="relative rounded-2xl p-[1.5px] transition-all duration-300 overflow-hidden h-full">
+            <canvas id="shader-canvas-voice" width="440" height="270" class="shader-flame-canvas absolute inset-0 w-full h-full pointer-events-none opacity-90" style="filter: blur(8px);"></canvas>
+            <div id="shader-inner-voice" class="relative z-10 rounded-[15px] h-full w-full backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span id="voice-shader-pill" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full mb-2 text-black">
+                    🔥 Luminous Shader Voice Core
+                  </span>
+                  <h2 class="text-xl sm:text-2xl font-black tracking-tight">
+                    Speak to Update Your Temp Vault 🎙️
+                  </h2>
+                  <p class="text-xs sm:text-sm mt-1 opacity-75">
+                    Doesn’t talk back—just listens, logs what you did/said/uploaded in Temp, or directly controls the app.
+                  </p>
+                </div>
+
+                <!-- Glowing Elevating Mic Trigger -->
+                <button id="btn-mic-toggle" type="button" class="glow-elevate-btn px-5 py-3.5 text-sm sm:text-base font-bold rounded-2xl inline-flex items-center gap-2 shrink-0 text-black">
+                  <span id="mic-icon">🎙️</span>
+                  <span id="mic-label">Tap &amp; Speak</span>
+                </button>
+              </div>
+
+              <!-- Live Voice Status Readout -->
+              <div id="voice-status-box" class="rounded-xl p-3.5 border transition-all">
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span id="voice-status-header" class="font-bold">⚡ VOICE ASSISTANT STATUS</span>
+                  <span class="opacity-70 font-mono">EN-IN / Direct Control</span>
+                </div>
+                <p id="voice-feedback-text" class="text-sm font-medium">
+                  Tap "Tap &amp; Speak" or say a command like "Studied DBMS for 45 minutes" or "Start Pomodoro"
+                </p>
+              </div>
+
+              <!-- Voice Command Input + File Attachment + Quick Sim Chips -->
+              <form id="form-voice-bar" class="space-y-2.5">
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="input-voice-manual"
+                    type="text"
+                    placeholder='Say or type: "Studied OS for 50 mins" or "Start Pomodoro"...'
+                    class="flex-1 px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none bg-black/30 border-white/15"
+                  />
+                  <label id="label-temp-upload" class="glow-elevate-btn px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>📎</span>
+                    <span id="temp-upload-name" class="truncate max-w-[115px]">Attach Proof</span>
+                    <input id="input-temp-file" type="file" class="hidden" />
+                  </label>
+                  <button id="btn-submit-voice" type="submit" class="glow-elevate-btn px-4 py-2.5 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 text-black">
+                    <span>⚡</span>
+                    <span>Update Temp</span>
+                  </button>
+                </div>
+
+                <!-- Quick One-Tap Voice Command Chips -->
+                <div id="quick-voice-chips" class="flex items-center gap-1.5 flex-wrap pt-1"></div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT 5 COLS: EDITABLE POMODORO TIMER SHADER CARD -->
+        <div class="lg:col-span-5">
+          <div id="shader-frame-pomo" class="relative rounded-2xl p-[1.5px] transition-all duration-300 overflow-hidden h-full">
+            <canvas id="shader-canvas-pomo" width="380" height="270" class="shader-flame-canvas absolute inset-0 w-full h-full pointer-events-none opacity-90" style="filter: blur(8px);"></canvas>
+            <div id="shader-inner-pomo" class="relative z-10 rounded-[15px] h-full w-full backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span id="pomo-badge" class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                    ⏱️ Editable Pomodoro Engine
+                  </span>
+                  <h3 id="pomo-title" class="text-lg font-extrabold mt-1">
+                    Focus: Study
+                  </h3>
+                </div>
+                <button id="btn-jump-pomo-settings" type="button" class="glow-elevate-btn p-2 rounded-xl border text-xs font-bold" title="Edit Pomodoro Durations in Settings">
+                  ⚙️ Edit
+                </button>
+              </div>
+
+              <!-- Phase Switcher Pills -->
+              <div class="grid grid-cols-3 gap-2">
+                <button id="btn-phase-focus" type="button" class="glow-elevate-btn px-2.5 py-1.5 text-xs font-bold rounded-xl">
+                  Focus (25m)
+                </button>
+                <button id="btn-phase-short" type="button" class="glow-elevate-btn px-2.5 py-1.5 text-xs font-bold rounded-xl">
+                  Short (5m)
+                </button>
+                <button id="btn-phase-long" type="button" class="glow-elevate-btn px-2.5 py-1.5 text-xs font-bold rounded-xl">
+                  Long (15m)
+                </button>
+              </div>
+
+              <!-- Giant Luminous Countdown Display -->
+              <div id="pomo-display-box" class="rounded-2xl py-5 px-4 text-center border relative overflow-hidden">
+                <div id="pomo-time-readout" class="text-5xl sm:text-6xl font-black font-mono tracking-tight">
+                  25:00
+                </div>
+                <div class="flex items-center justify-center gap-2 mt-2 text-xs opacity-80">
+                  <span>Sessions today: <strong id="pomo-sessions-count">3 🔥</strong></span>
+                  <span>•</span>
+                  <span>Auto-logs to Temp Vault</span>
+                </div>
+              </div>
+
+              <!-- Linked Category + Start/Pause/Reset Controls -->
+              <div class="flex items-center justify-between gap-2">
+                <select id="select-pomo-category" class="px-3 py-2.5 rounded-xl text-xs font-bold border focus:outline-none bg-black/40 border-white/15"></select>
+                <div class="flex items-center gap-2">
+                  <button id="btn-pomo-start" type="button" class="glow-elevate-btn px-4 py-2.5 text-sm font-bold rounded-xl inline-flex items-center gap-1.5 text-black">
+                    <span id="pomo-play-icon">▶</span>
+                    <span id="pomo-play-label">Start</span>
+                  </button>
+                  <button id="btn-pomo-reset" type="button" class="glow-elevate-btn px-3.5 py-2.5 text-sm font-bold rounded-xl border" title="Reset Timer">
+                    ↺
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 24-HOUR SMART SCHEDULE & WEEKEND HOLIDAY CHECK-IN ENGINE -->
+      <div id="shader-frame-schedule" class="relative rounded-2xl p-[1.5px] transition-all duration-300 overflow-hidden">
+        <canvas id="shader-canvas-schedule" width="600" height="180" class="shader-flame-canvas absolute inset-0 w-full h-full pointer-events-none opacity-85" style="filter: blur(8px);"></canvas>
+        <div id="shader-inner-schedule" class="relative z-10 rounded-[15px] w-full backdrop-blur-xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="schedule-badge" class="text-[11px] font-black uppercase px-2.5 py-1 rounded-full text-black">
+                ⚡ 24-HOUR CLOCK ACTIVE
+              </span>
+              <span class="text-xs opacity-75">
+                Starts daily at 12:00 AM • Weekday &amp; Weekend Holiday Intelligence
+              </span>
+            </div>
+
+            <!-- Instant Schedule Alert Simulator Buttons -->
+            <div id="schedule-sim-buttons" class="flex items-center gap-1.5 flex-wrap"></div>
+          </div>
+
+          <div id="schedule-banner-box" class="rounded-xl p-4 border flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <h3 id="schedule-title" class="text-base sm:text-lg font-extrabold"></h3>
+              <p id="schedule-desc" class="text-xs sm:text-sm opacity-80"></p>
+            </div>
+            <div id="schedule-suggestions" class="flex flex-wrap gap-2 shrink-0"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEMP ACTIVITY & VOICE LOG VAULT -->
+      <div id="temp-vault-card" class="rounded-2xl border p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-lg font-extrabold">
+                📥 Temp Activity &amp; Voice Log Vault (<span id="temp-count-badge">0</span>)
+              </h3>
+              <span id="temp-synced-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-black">
+                Synced to End-of-Day Analysis
+              </span>
+            </div>
+            <p class="text-xs mt-0.5 opacity-75">
+              Captures everything you’ve done, spoken via voice, or uploaded/updated today—ready for your nightly breakdown.
+            </p>
+          </div>
+
+          <button id="btn-goto-analytics" type="button" class="glow-elevate-btn px-3.5 py-2 text-xs font-bold rounded-xl border inline-flex items-center gap-1.5">
+            <span>📊</span>
+            <span>View End-of-Day Analysis</span>
+          </button>
+        </div>
+
+        <div id="temp-entries-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 2: NOTION-STYLE ACTIVITY WORKSPACE
+    =================================================================== -->
+    <section id="tab-workspace" class="hidden space-y-5">
+      <div id="workspace-header-card" class="rounded-2xl border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span id="workspace-pill" class="text-[11px] font-black uppercase px-2.5 py-1 rounded-full text-black">
+            🗂️ Notion-Style Multi-Category Tracker
+          </span>
+          <h2 class="text-xl sm:text-2xl font-black mt-1">
+            Daily Activity Pages, Uploads &amp; Custom Categories
+          </h2>
+          <p class="text-xs sm:text-sm opacity-75">
+            Track Study, Work/Workout, Research, Homework, Assignments, or add any custom category.
+          </p>
+        </div>
+
+        <form id="form-add-category" class="flex items-center gap-2">
+          <input id="input-cat-emoji" type="text" value="⚡" class="w-11 px-2 py-2 rounded-xl text-center text-sm border bg-black/30 border-white/15" title="Category Emoji" />
+          <input id="input-cat-name" type="text" placeholder="New custom category..." class="px-3 py-2 rounded-xl text-xs sm:text-sm border bg-black/30 border-white/15" />
+          <button type="submit" id="btn-add-category" class="glow-elevate-btn px-3.5 py-2 text-xs font-bold rounded-xl text-black">
+            + Add Category
+          </button>
+        </form>
+      </div>
+
+      <!-- Category Filter Bar -->
+      <div id="workspace-filter-bar" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+
+      <!-- Add New Activity / File Upload Form -->
+      <form id="form-add-task" class="rounded-2xl border p-4 space-y-3">
+        <h3 class="text-sm font-bold flex items-center gap-2">
+          <span>➕</span>
+          <span>Log Activity Block, Assignment Note, or File Upload</span>
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <input id="input-task-title" type="text" placeholder="What did you do or need to complete? (e.g. Lab Record / Leg Day Workout)..." class="sm:col-span-5 px-3.5 py-2.5 rounded-xl text-sm border bg-black/30 border-white/15" />
+          <select id="select-task-category" class="sm:col-span-3 px-3 py-2.5 rounded-xl text-sm border font-semibold bg-black/40 border-white/15"></select>
+          <div class="sm:col-span-2 flex items-center gap-1.5">
+            <input id="input-task-duration" type="number" min="5" max="480" value="30" class="w-full px-3 py-2.5 rounded-xl text-sm border font-mono bg-black/30 border-white/15" />
+            <span class="text-xs opacity-70">min</span>
+          </div>
+          <button type="submit" id="btn-save-task" class="glow-elevate-btn sm:col-span-2 px-4 py-2.5 text-sm font-bold rounded-xl text-black">
+            + Save Entry
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <input id="input-task-notes" type="text" placeholder="Optional Notion-style notes, formulas, workout sets, or links..." class="sm:col-span-9 px-3.5 py-2 rounded-xl text-xs border bg-black/30 border-white/15" />
+          <label id="label-task-upload" class="glow-elevate-btn sm:col-span-3 px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>📎</span>
+            <span id="task-upload-label" class="truncate">Upload Assignment / Snap</span>
+            <input id="input-task-file" type="file" class="hidden" />
+          </label>
+        </div>
+      </form>
+
+      <!-- Tasks List -->
+      <div id="workspace-tasks-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 3: GEN Z EMOJI INACTIVITY CALLOUT & STREAK SECTION
+    =================================================================== -->
+    <section id="tab-callout" class="hidden space-y-5">
+      <div id="callout-card" class="rounded-2xl border p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="callout-status-badge" class="text-xs font-black uppercase px-3 py-1 rounded-full text-black">
+            🔥 STREAK LOCKED IN
+          </span>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-vibe-roast" type="button" class="glow-elevate-btn px-3 py-1.5 text-xs font-bold rounded-xl">
+              💀 Gen Z Roast Mode
+            </button>
+            <button id="btn-vibe-hype" type="button" class="glow-elevate-btn px-3 py-1.5 text-xs font-bold rounded-xl">
+              🚀 Gen Z Hype Mode
+            </button>
+          </div>
+        </div>
+
+        <div id="callout-emoji-wall" class="text-3xl sm:text-4xl tracking-widest">
+          🔥👑📚💪⚡🎯
+        </div>
+
+        <h2 id="callout-headline" class="text-2xl sm:text-3xl font-black leading-tight"></h2>
+        <p id="callout-subtext" class="text-sm sm:text-base leading-relaxed opacity-85"></p>
+
+        <!-- Test 0d / 1d / 2d Inactivity Detector -->
+        <div class="rounded-xl p-4 border border-white/10 bg-black/25 space-y-3">
+          <div id="callout-sim-title" class="text-xs font-bold uppercase tracking-wider">
+            🧪 Test Inactivity Detector (1 Day / 2 Days Without Study or App Updates):
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-inact-0" type="button" class="glow-elevate-btn px-3 py-2 text-xs font-bold rounded-xl">
+              🔥 Active Today (0 Days Missed)
+            </button>
+            <button id="btn-inact-1" type="button" class="glow-elevate-btn px-3 py-2 text-xs font-bold rounded-xl">
+              👀 Simulate 1 Day Ghosted (24h)
+            </button>
+            <button id="btn-inact-2" type="button" class="glow-elevate-btn px-3 py-2 text-xs font-bold rounded-xl">
+              💀 Simulate 2+ Days Ghosted (48h)
+            </button>
+          </div>
+        </div>
+
+        <div id="callout-redeem-wrap" class="hidden pt-1">
+          <button id="btn-redeem-streak" type="button" class="glow-elevate-btn px-5 py-3.5 text-sm sm:text-base font-black rounded-2xl text-black">
+            🔥 Redeem My Streak &amp; Log 30m Comeback Study Session Now!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 4: END-OF-DAY ANALYSIS DASHBOARD
+    =================================================================== -->
+    <section id="tab-analytics" class="hidden space-y-5">
+      <div id="analytics-header-card" class="rounded-2xl border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span id="analytics-pill" class="text-[11px] font-black uppercase px-2.5 py-1 rounded-full text-black">
+            📊 End-of-Day Synthesis
+          </span>
+          <h2 class="text-xl sm:text-2xl font-black mt-1">
+            What You Did, Said &amp; Uploaded Today
+          </h2>
+          <p class="text-xs sm:text-sm opacity-75">
+            Aggregated from your Voice Temp Vault, Pomodoro completions, and Notion Workspace.
+          </p>
+        </div>
+
+        <div class="px-4 py-2 rounded-2xl border border-white/15 bg-black/30 text-center">
+          <div class="text-[10px] uppercase font-bold opacity-75">Daily Productivity Score</div>
+          <div id="analytics-score-val" class="text-2xl font-black">88/100 🔥</div>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div id="analytics-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+      <!-- Chart.js Bar Chart Container -->
+      <div id="analytics-chart-card" class="rounded-2xl p-4 sm:p-5 border space-y-3">
+        <h3 class="text-base font-extrabold">📈 Minutes Logged by Activity Category (Today)</h3>
+        <div class="relative h-72 w-full">
+          <canvas id="analytics-bar-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         TAB 5: SETTINGS (COLOR THEORY MODES, DIM/DARK SURFACES, EDITABLE POMODORO, BACKUP)
+    =================================================================== -->
+    <section id="tab-settings" class="hidden space-y-5">
+      <div id="settings-theme-card" class="rounded-2xl border p-4 sm:p-5 space-y-4">
+        <div>
+          <span id="settings-pill" class="text-[11px] font-black uppercase px-2.5 py-1 rounded-full text-black">
+            🎨 Color Theory &amp; Shader Studio
+          </span>
+          <h2 class="text-xl sm:text-2xl font-black mt-1">
+            Dual-Gradient UI Themes, Editable Pomodoro &amp; 24h Schedule
+          </h2>
+          <p class="text-xs sm:text-sm opacity-75">
+            Zero blue or purple AI filler colors. Every button and alert uses psychological dual/tri-color warm &amp; botanical gradients.
+          </p>
+        </div>
+
+        <!-- 5 Color Theory Mode Cards -->
+        <div id="settings-modes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+        <!-- Surface Dimness + Shader Flame Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div id="settings-surfaces-bar" class="flex items-center gap-2 flex-wrap"></div>
+          <button id="btn-toggle-shader" type="button" class="glow-elevate-btn px-3.5 py-2 text-xs font-bold rounded-xl text-black">
+            🔥 Shader Card Flame: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Editable Pomodoro Durations -->
+      <div id="settings-pomo-card" class="rounded-2xl p-4 sm:p-5 border space-y-4">
+        <h3 class="text-base font-extrabold">⏱️ Editable Pomodoro Timer Settings</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-semibold block mb-1">Focus Duration (Minutes)</label>
+            <input id="input-set-focus" type="number" min="1" max="180" value="25" class="w-full px-3.5 py-2.5 rounded-xl text-sm border font-mono bg-black/30 border-white/15" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold block mb-1">Short Break (Minutes)</label>
+            <input id="input-set-short" type="number" min="1" max="60" value="5" class="w-full px-3.5 py-2.5 rounded-xl text-sm border font-mono bg-black/30 border-white/15" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold block mb-1">Long Break (Minutes)</label>
+            <input id="input-set-long" type="number" min="1" max="90" value="15" class="w-full px-3.5 py-2.5 rounded-xl text-sm border font-mono bg-black/30 border-white/15" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 24-Hour Clock Schedule & JSON Export -->
+      <div id="settings-backup-card" class="rounded-2xl p-4 sm:p-5 border space-y-4">
+        <h3 class="text-base font-extrabold">📅 24-Hour Clock Schedule &amp; LocalStorage Data Backup</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-semibold block mb-1">Weekday College Prep Hour (24h)</label>
+            <input id="input-set-college-hr" type="number" min="4" max="11" value="6" class="w-full px-3.5 py-2 rounded-xl text-sm border font-mono bg-black/30 border-white/15" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold block mb-1">Weekday Homework / Revision Hour (24h)</label>
+            <input id="input-set-hw-hr" type="number" min="14" max="22" value="17" class="w-full px-3.5 py-2 rounded-xl text-sm border font-mono bg-black/30 border-white/15" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold block mb-1">Weekend Check-In Hour (Sat/Sun)</label>
+            <input id="input-set-wknd-hr" type="number" min="6" max="14" value="9" class="w-full px-3.5 py-2 rounded-xl text-sm border font-mono bg-black/30 border-white/15" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
+          <div class="text-xs opacity-75">
+            All data is persisted automatically in browser LocalStorage. Export JSON anytime for future database integration.
+          </div>
+          <button id="btn-export-json" type="button" class="glow-elevate-btn px-4 py-2 text-xs font-bold rounded-xl text-black">
+            💾 Export JSON Backup
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM MOBILE-FIRST NAVIGATION DOCK -->
+  <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-50 backdrop-blur-2xl border-t px-3 py-2">
+    <div id="bottom-nav-grid" class="max-w-xl mx-auto grid grid-cols-5 gap-1.5"></div>
+  </nav>
+
+  <!-- ====================================================================
+       APPLICATION LOGIC & LUMINOUS FLAME SHADER ENGINE
+  ===================================================================== -->
+  <script>
+    (function () {
+      // 1. COLOR THEORY MODES (ZERO BLUE / PURPLE / INDIGO AI FILLER COLORS)
+      const COLOR_MODES = {
+        study: {
+          id: 'study',
+          name: 'Study Mode',
+          subtitle: 'Solar Amber & Marigold Gold',
+          theory: 'Warm yellow-amber wavelengths stimulate alertness, memory retention & mental clarity without eye strain.',
+          emoji: '📚🔥',
+          primary: '#FF8008',
+          secondary: '#FFC837',
+          tertiary: '#FF5E00',
+          gradient: 'linear-gradient(135deg, #FF8008 0%, #FFC837 100%)',
+          gradientTri: 'linear-gradient(135deg, #FF5E00 0%, #FF8008 50%, #FFC837 100%)',
+          glow: 'rgba(255, 160, 24, 0.48)',
+          glowStrong: 'rgba(255, 180, 40, 0.72)',
+          borderGlow: 'rgba(255, 200, 55, 0.45)',
+          textAccent: '#FFC837',
+          badgeBg: 'rgba(255, 128, 8, 0.18)'
+        },
+        productivity: {
+          id: 'productivity',
+          name: 'Productivity Mode',
+          subtitle: 'Terracotta Coral & Sunset Ember',
+          theory: 'High-warmth coral & cinnabar tones combat decision fatigue and drive sustained execution momentum.',
+          emoji: '⚡🎯',
+          primary: '#FF512F',
+          secondary: '#F09819',
+          tertiary: '#DD2476',
+          gradient: 'linear-gradient(135deg, #FF512F 0%, #F09819 100%)',
+          gradientTri: 'linear-gradient(135deg, #DD2476 0%, #FF512F 50%, #F09819 100%)',
+          glow: 'rgba(255, 81, 47, 0.48)',
+          glowStrong: 'rgba(240, 152, 25, 0.72)',
+          borderGlow: 'rgba(255, 115, 40, 0.45)',
+          textAccent: '#FF9A3C',
+          badgeBg: 'rgba(255, 81, 47, 0.18)'
+        },
+        workout: {
+          id: 'workout',
+          name: 'Workout Mode',
+          subtitle: 'Volcanic Magma & Kinetic Crimson',
+          theory: 'High-energy crimson-orange wavelengths elevate heart-rate readiness, physical power & explosive grit.',
+          emoji: '💪🌋',
+          primary: '#FF416C',
+          secondary: '#FF4B2B',
+          tertiary: '#FF9068',
+          gradient: 'linear-gradient(135deg, #FF416C 0%, #FF4B2B 100%)',
+          gradientTri: 'linear-gradient(135deg, #FF416C 0%, #FF4B2B 55%, #FF9068 100%)',
+          glow: 'rgba(255, 75, 43, 0.52)',
+          glowStrong: 'rgba(255, 65, 108, 0.75)',
+          borderGlow: 'rgba(255, 75, 43, 0.5)',
+          textAccent: '#FF6B52',
+          badgeBg: 'rgba(255, 75, 43, 0.2)'
+        },
+        music: {
+          id: 'music',
+          name: 'Music Mode',
+          subtitle: 'Copper Bronze & Rose Gold',
+          theory: 'Synesthetic warm rose-copper harmonics inspire acoustic immersion, creative flow & dopamine rhythm.',
+          emoji: '🎧✨',
+          primary: '#D38312',
+          secondary: '#A83279',
+          tertiary: '#F3A183',
+          gradient: 'linear-gradient(135deg, #D38312 0%, #A83279 100%)',
+          gradientTri: 'linear-gradient(135deg, #A83279 0%, #D38312 55%, #F3A183 100%)',
+          glow: 'rgba(211, 131, 18, 0.48)',
+          glowStrong: 'rgba(243, 161, 131, 0.68)',
+          borderGlow: 'rgba(211, 131, 18, 0.45)',
+          textAccent: '#F3A183',
+          badgeBg: 'rgba(211, 131, 18, 0.18)'
+        },
+        healthy: {
+          id: 'healthy',
+          name: 'Healthy Mode',
+          subtitle: 'Botanical Emerald & Citrus Lime',
+          theory: 'Biophilic emerald & sun-drenched lime wavelengths lower cortisol, restore nervous balance & vitality.',
+          emoji: '🌿🍋',
+          primary: '#11998E',
+          secondary: '#38EF7D',
+          tertiary: '#B5E61D',
+          gradient: 'linear-gradient(135deg, #11998E 0%, #38EF7D 100%)',
+          gradientTri: 'linear-gradient(135deg, #11998E 0%, #38EF7D 60%, #D4FC79 100%)',
+          glow: 'rgba(56, 239, 125, 0.45)',
+          glowStrong: 'rgba(56, 239, 125, 0.72)',
+          borderGlow: 'rgba(56, 239, 125, 0.45)',
+          textAccent: '#38EF7D',
+          badgeBg: 'rgba(56, 239, 125, 0.16)'
+        }
+      };
+
+      const SURFACE_THEMES = {
+        dark: {
+          id: 'dark',
+          name: 'Obsidian Carbon (Dark)',
+          bg: '#0D0C0B',
+          cardBg: 'rgba(22, 20, 18, 0.86)',
+          cardInner: 'rgba(30, 27, 24, 0.92)',
+          border: 'rgba(255, 245, 230, 0.09)',
+          text: '#FAF6F0',
+          muted: '#A89F91'
+        },
+        dim: {
+          id: 'dim',
+          name: 'Warm Charcoal (Dim)',
+          bg: '#181512',
+          cardBg: 'rgba(33, 29, 25, 0.88)',
+          cardInner: 'rgba(44, 38, 33, 0.94)',
+          border: 'rgba(255, 240, 220, 0.12)',
+          text: '#F7F2EB',
+          muted: '#B8ADA0'
+        },
+        espresso: {
+          id: 'espresso',
+          name: 'Velvet Espresso (Soft Dim)',
+          bg: '#1F1916',
+          cardBg: 'rgba(42, 34, 29, 0.90)',
+          cardInner: 'rgba(54, 44, 38, 0.95)',
+          border: 'rgba(255, 230, 205, 0.14)',
+          text: '#FFF8F0',
+          muted: '#C6B9AC'
+        }
+      };
+
+      function loadLocal(key, fallback) {
+        try {
+          const raw = localStorage.getItem('achu_standalone_' + key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveLocal(key, val) {
+        try {
+          localStorage.setItem('achu_standalone_' + key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      // Application State
+      const state = {
+        activeTab: 'hub',
+        colorModeKey: loadLocal('colorMode', 'study'),
+        surfaceKey: loadLocal('surfaceKey', 'dark'),
+        shaderFlameOn: loadLocal('shaderFlameOn', true),
+        selectedCategoryFilter: 'All',
+        categories: loadLocal('categories', [
+          { id: 'study', name: 'Study', emoji: '📖', targetMins: 120 },
+          { id: 'workout', name: 'Work / Workout', emoji: '🏋️', targetMins: 60 },
+          { id: 'research', name: 'Research', emoji: '🔬', targetMins: 90 },
+          { id: 'homework', name: 'Homework', emoji: '📝', targetMins: 60 },
+          { id: 'assignment', name: 'Assignment', emoji: '📂', targetMins: 90 }
+        ]),
+        tempEntries: loadLocal('tempEntries', [
+          {
+            id: 'temp-1',
+            transcript: 'Studied Operating Systems paging and virtual memory for 50 minutes',
+            category: 'Study',
+            durationMins: 50,
+            timestamp: '08:15 AM',
+            source: 'voice',
+            attachmentName: 'OS_Memory_Notes_Snap.jpg'
+          },
+          {
+            id: 'temp-2',
+            transcript: 'Completed morning HIIT workout and mobility drills for 35 minutes',
+            category: 'Work / Workout',
+            durationMins: 35,
+            timestamp: '06:45 AM',
+            source: 'voice',
+            attachmentName: ''
+          },
+          {
+            id: 'temp-3',
+            transcript: 'Uploaded DBMS normalization assignment draft and ER diagram',
+            category: 'Assignment',
+            durationMins: 40,
+            timestamp: '02:30 PM',
+            source: 'upload',
+            attachmentName: 'DBMS_ER_Diagram_v2.pdf'
+          }
+        ]),
+        tasks: loadLocal('tasks', [
+          {
+            id: 'task-1',
+            title: 'Revise Graph Algorithms & Dijkstra complexity proof',
+            category: 'Study',
+            durationMins: 45,
+            completed: true,
+            notes: 'Covered priority queue implementation details.',
+            attachment: 'Graph_Notes.png',
+            updatedAt: 'Today, 09:20 AM'
+          },
+          {
+            id: 'task-2',
+            title: 'Complete Compiler Design lexical analyzer homework',
+            category: 'Homework',
+            durationMins: 60,
+            completed: false,
+            notes: 'Pending regex NFA to DFA state table conversion.',
+            attachment: '',
+            updatedAt: 'Today, 11:10 AM'
+          },
+          {
+            id: 'task-3',
+            title: 'Read 2 IEEE papers on Edge AI quantization',
+            category: 'Research',
+            durationMins: 50,
+            completed: true,
+            notes: 'Highlighted key latency benchmarks for mobile NPU.',
+            attachment: 'IEEE_Summary_Matrix.pdf',
+            updatedAt: 'Today, 01:45 PM'
+          }
+        ]),
+        pomoSettings: loadLocal('pomoSettings', {
+          focusMins: 25,
+          shortBreakMins: 5,
+          longBreakMins: 15,
+          linkedCategory: 'Study'
+        }),
+        pomoPhase: 'focus',
+        pomoSecondsLeft: 25 * 60,
+        pomoRunning: false,
+        completedPomodoros: loadLocal('completedPomodoros', 3),
+        simulatedDayMode: 'auto',
+        weekendResponded: false,
+        weekendResponseText: '',
+        inactivityDays: loadLocal('inactivityDays', 0),
+        streakDays: loadLocal('streakDays', 6),
+        genZRoastStyle: loadLocal('genZRoastStyle', 'roast'),
+        scheduleHours: loadLocal('scheduleHours', {
+          college: 6,
+          homework: 17,
+          weekend: 9
+        }),
+        tempUploadFile: '',
+        taskUploadFile: '',
+        isListening: false,
+        notifications: [
+          {
+            title: '🕛 24-Hour Daily Cycle Active',
+            message: 'Achu, your 24h cycle started at 12:00 AM. Voice Temp Vault & Smart Alerts are armed 🔥',
+            time: '12:00 AM'
+          }
+        ]
+      };
+
+      state.pomoSecondsLeft = state.pomoSettings.focusMins * 60;
+
+      function getMode() {
+        return COLOR_MODES[state.colorModeKey] || COLOR_MODES.study;
+      }
+
+      function getSurface() {
+        return SURFACE_THEMES[state.surfaceKey] || SURFACE_THEMES.dark;
+      }
+
+      // ======================================================================
+      // LUMINOUS FLAME SHADER CANVAS ENGINE (React Bits Shader Card)
+      // ======================================================================
+      const shaderCanvases = ['shader-canvas-voice', 'shader-canvas-pomo', 'shader-canvas-schedule'];
+      const shaderParticles = {};
+      shaderCanvases.forEach((cid) => {
+        shaderParticles[cid] = Array.from({ length: 28 }, (_, idx) => ({
+          x: Math.random(),
+          y: 0.2 + Math.random() * 0.9,
+          radius: 24 + Math.random() * 46,
+          speedY: 0.004 + Math.random() * 0.006,
+          wobbleSpeed: 1.2 + Math.random() * 2.0,
+          wobbleAmp: 0.02 + Math.random() * 0.04,
+          phase: idx * 0.7,
+          colorIndex: idx % 2
+        }));
+      });
+
+      let shaderTime = 10;
+      function animateShaderCards() {
+        shaderTime += 0.022;
+        const m = getMode();
+        shaderCanvases.forEach((cid) => {
+          const canvas = document.getElementById(cid);
+          if (!canvas) return;
+          canvas.style.display = state.shaderFlameOn ? 'block' : 'none';
+          if (!state.shaderFlameOn) return;
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          const baseGrad = ctx.createLinearGradient(0, h, 0, 0);
+          baseGrad.addColorStop(0, m.primary + '66');
+          baseGrad.addColorStop(0.5, m.secondary + '2E');
+          baseGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = baseGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.globalCompositeOperation = 'screen';
+          const parts = shaderParticles[cid];
+          parts.forEach((p) => {
+            p.y -= p.speedY * (state.isListening || state.pomoRunning ? 1.65 : 1.0);
+            if (p.y < -0.2) {
+              p.y = 1.15;
+              p.x = 0.08 + Math.random() * 0.84;
+            }
+            const cx = (p.x + Math.sin(shaderTime * p.wobbleSpeed + p.phase) * p.wobbleAmp) * w;
+            const cy = p.y * h;
+            const life = Math.max(0, Math.sin(Math.max(0, Math.min(1, p.y)) * Math.PI));
+            const r = p.radius * (0.65 + life * 0.55);
+            const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r);
+            const c = p.colorIndex === 0 ? m.primary : m.secondary;
+            g.addColorStop(0, c + 'AA');
+            g.addColorStop(0.45, m.secondary + '44');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.globalCompositeOperation = 'source-over';
+        });
+        requestAnimationFrame(animateShaderCards);
+      }
+      requestAnimationFrame(animateShaderCards);
+
+      // ======================================================================
+      // DUAL-GRADIENT NOTIFICATION ENGINE
+      // ======================================================================
+      function pushNotification(title, message) {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.notifications.unshift({ title, message, time: timeStr });
+        if (state.notifications.length > 8) state.notifications.pop();
+        renderNotifications();
+
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(title, { body: message });
+          }
+        } catch (e) {}
+      }
+
+      function renderNotifications() {
+        const m = getMode();
+        const s = getSurface();
+        const top = state.notifications[0];
+        if (!top) return;
+        const outer = document.getElementById('notif-outer-frame');
+        const inner = document.getElementById('notif-inner-box');
+        const dot = document.getElementById('notif-dot');
+        const titleEl = document.getElementById('notif-title');
+        const msgEl = document.getElementById('notif-msg');
+        const timeEl = document.getElementById('notif-time');
+        const nextBtn = document.getElementById('btn-next-notif');
+
+        outer.style.backgroundImage = m.gradient;
+        outer.style.boxShadow = '0 6px 20px -6px ' + m.glow;
+        inner.style.backgroundImage = 'linear-gradient(135deg, ' + m.primary + '28 0%, ' + m.secondary + '1E 100%)';
+        inner.style.backgroundColor = s.cardInner;
+        dot.style.backgroundImage = m.gradient;
+        titleEl.style.color = m.textAccent;
+        titleEl.textContent = top.title;
+        msgEl.textContent = top.message;
+        timeEl.textContent = top.time;
+
+        if (state.notifications.length > 1) {
+          nextBtn.classList.remove('hidden');
+          nextBtn.textContent = 'Next (' + (state.notifications.length - 1) + ')';
+        } else {
+          nextBtn.classList.add('hidden');
+        }
+      }
+
+      // ======================================================================
+      // VOICE COMMAND PARSER & SPEECH RECOGNITION
+      // ======================================================================
+      function processVoiceCommand(rawText, sourceType) {
+        const cleaned = (rawText || '').trim();
+        if (!cleaned) return;
+        const lower = cleaned.toLowerCase();
+
+        let matchedCategory = 'Study';
+        state.categories.forEach((cat) => {
+          const ck = cat.name.toLowerCase();
+          if (
+            lower.includes(ck) ||
+            (cat.id === 'workout' && (lower.includes('workout') || lower.includes('gym') || lower.includes('run') || lower.includes('work'))) ||
+            (cat.id === 'study' && (lower.includes('study') || lower.includes('studied') || lower.includes('revision') || lower.includes('read'))) ||
+            (cat.id === 'research' && (lower.includes('research') || lower.includes('paper') || lower.includes('lab'))) ||
+            (cat.id === 'homework' && (lower.includes('homework') || lower.includes('hw'))) ||
+            (cat.id === 'assignment' && (lower.includes('assignment') || lower.includes('project') || lower.includes('record')))
+          ) {
+            matchedCategory = cat.name;
+          }
+        });
+
+        let extractedMins = 30;
+        const hrMatch = lower.match(/(\d+)\s*(hour|hr|hrs|hours)/);
+        const minMatch = lower.match(/(\d+)\s*(minute|min|mins|minutes|m\b)/);
+        if (hrMatch && minMatch) {
+          extractedMins = parseInt(hrMatch[1], 10) * 60 + parseInt(minMatch[1], 10);
+        } else if (hrMatch) {
+          extractedMins = parseInt(hrMatch[1], 10) * 60;
+        } else if (minMatch) {
+          extractedMins = parseInt(minMatch[1], 10);
+        }
+
+        let feedback = '';
+        if (lower.includes('start pomodoro') || lower.includes('start timer')) {
+          state.pomoPhase = 'focus';
+          state.pomoSecondsLeft = state.pomoSettings.focusMins * 60;
+          state.pomoRunning = true;
+          feedback = '🎙️ Voice Control: Started ' + state.pomoSettings.focusMins + 'm Pomodoro timer! 🔥';
+        } else if (lower.includes('pause pomodoro') || lower.includes('pause timer') || lower.includes('stop timer')) {
+          state.pomoRunning = false;
+          feedback = '🎙️ Voice Control: Paused Pomodoro timer ⏸️';
+        } else if (lower.includes('study mode')) {
+          state.colorModeKey = 'study';
+          saveLocal('colorMode', 'study');
+          feedback = '🎙️ Voice Control: Switched to Solar Amber Study Mode 📚🔥';
+        } else if (lower.includes('productivity mode')) {
+          state.colorModeKey = 'productivity';
+          saveLocal('colorMode', 'productivity');
+          feedback = '🎙️ Voice Control: Switched to Terracotta Productivity Mode ⚡🎯';
+        } else if (lower.includes('workout mode')) {
+          state.colorModeKey = 'workout';
+          saveLocal('colorMode', 'workout');
+          feedback = '🎙️ Voice Control: Switched to Volcanic Magma Workout Mode 💪🌋';
+        } else if (lower.includes('music mode')) {
+          state.colorModeKey = 'music';
+          saveLocal('colorMode', 'music');
+          feedback = '🎙️ Voice Control: Switched to Copper Rose Music Mode 🎧✨';
+        } else if (lower.includes('healthy mode')) {
+          state.colorModeKey = 'healthy';
+          saveLocal('colorMode', 'healthy');
+          feedback = '🎙️ Voice Control: Switched to Botanical Emerald Healthy Mode 🌿🍋';
+        } else if (lower.startsWith('add category ')) {
+          const cname = cleaned.replace(/add category /i, '').trim();
+          if (cname) {
+            state.categories.push({
+              id: cname.toLowerCase().replace(/\s+/g, '-'),
+              name: cname,
+              emoji: '✨',
+              targetMins: 60
+            });
+            saveLocal('categories', state.categories);
+            matchedCategory = cname;
+            feedback = '🎙️ Voice Control: Added custom category "' + cname + '" ✨';
+          }
+        } else {
+          feedback = '🎙️ Logged to Temp Vault under [' + matchedCategory + '] (' + extractedMins + 'm) & synced to End-of-Day Analysis!';
+        }
+
+        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.tempEntries.unshift({
+          id: 'temp-' + Date.now(),
+          transcript: cleaned,
+          category: matchedCategory,
+          durationMins: extractedMins,
+          timestamp: timeNow,
+          source: sourceType || 'voice',
+          attachmentName: state.tempUploadFile || ''
+        });
+        saveLocal('tempEntries', state.tempEntries);
+
+        if (!lower.includes('mode') && !lower.includes('timer') && !lower.includes('pomodoro')) {
+          state.tasks.unshift({
+            id: 'task-' + Date.now(),
+            title: cleaned,
+            category: matchedCategory,
+            durationMins: extractedMins,
+            completed: true,
+            notes: 'Logged via Voice Assistant 🎙️',
+            attachment: state.tempUploadFile || '',
+            updatedAt: 'Today, ' + timeNow
+          });
+          saveLocal('tasks', state.tasks);
+          state.inactivityDays = 0;
+          saveLocal('inactivityDays', 0);
+        }
+
+        state.tempUploadFile = '';
+        document.getElementById('temp-upload-name').textContent = 'Attach Proof';
+        document.getElementById('voice-feedback-text').textContent = feedback;
+        pushNotification('🎙️ Voice Temp Vault Updated', '"' + cleaned + '" → ' + matchedCategory + ' (' + extractedMins + 'm)');
+        renderAll();
+      }
+
+      let recognitionInstance = null;
+      function toggleSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const feedbackEl = document.getElementById('voice-feedback-text');
+        if (!SpeechRecognition) {
+          feedbackEl.textContent = '⚠️ This browser does not support Web Speech API. Open this file in Google Chrome or Microsoft Edge, or use the Quick Voice Chips / Bar below!';
+          return;
+        }
+        if (state.isListening && recognitionInstance) {
+          recognitionInstance.stop();
+          state.isListening = false;
+          renderAll();
+          return;
+        }
+        try {
+          const rec = new SpeechRecognition();
+          rec.lang = 'en-IN';
+          rec.interimResults = true;
+          rec.continuous = false;
+
+          rec.onstart = function () {
+            state.isListening = true;
+            feedbackEl.textContent = '🔴 Listening to Achu... Speak your activity or app command now!';
+            renderAll();
+          };
+          rec.onresult = function (ev) {
+            let txt = '';
+            for (let i = 0; i < ev.results.length; i++) {
+              txt += ev.results[i][0].transcript;
+            }
+            feedbackEl.textContent = '🎙️ Heard: "' + txt + '"';
+            if (ev.results[0].isFinal) {
+              processVoiceCommand(txt, 'voice');
+            }
+          };
+          rec.onerror = function (ev) {
+            state.isListening = false;
+            if (ev.error === 'network') {
+              feedbackEl.textContent = '⚠️ Brave Browser blocks Google Speech servers ("network" error). Open this HTML file in Google Chrome or Edge for live mic, or use the Voice Bar below!';
+            } else if (ev.error === 'not-allowed') {
+              feedbackEl.textContent = '⚠️ Microphone permission was denied or blocked by file:// policy. Allow mic access in Chrome site settings or use the Voice Bar below!';
+            } else {
+              feedbackEl.textContent = '🎙️ Voice status (' + ev.error + ') — tap any Quick Voice Chip or type below!';
+            }
+            renderAll();
+          };
+          rec.onend = function () {
+            state.isListening = false;
+            renderAll();
+          };
+          recognitionInstance = rec;
+          rec.start();
+        } catch (e) {
+          state.isListening = false;
+          feedbackEl.textContent = '🎙️ Tap any Quick Voice Chip or type in the Voice Bar below!';
+          renderAll();
+        }
+      }
+
+      // ======================================================================
+      // POMODORO TIMER ENGINE & 24-HOUR CLOCK
+      // ======================================================================
+      setInterval(function () {
+        // 1. Update 24-Hour Clock
+        const now = new Date();
+        const hrs = now.getHours();
+        const mins = now.getMinutes();
+        const secs = now.getSeconds();
+        const totalSecs = hrs * 3600 + mins * 60 + secs;
+        const pct = ((totalSecs / 86400) * 100).toFixed(1);
+        const timeEl = document.getElementById('live-24h-time');
+        const pctEl = document.getElementById('live-24h-pct');
+        if (timeEl) timeEl.textContent = now.toLocaleTimeString('en-US', { hour12: false });
+        if (pctEl) pctEl.textContent = pct + '% of 24h';
+
+        // 2. Update Pomodoro Countdown
+        if (state.pomoRunning) {
+          if (state.pomoSecondsLeft <= 1) {
+            state.pomoRunning = false;
+            if (state.pomoPhase === 'focus') {
+              const fmins = state.pomoSettings.focusMins;
+              state.completedPomodoros += 1;
+              saveLocal('completedPomodoros', state.completedPomodoros);
+              processVoiceCommand('Completed ' + fmins + ' minutes Pomodoro focus session on ' + state.pomoSettings.linkedCategory, 'pomodoro');
+              state.pomoPhase = 'shortBreak';
+              state.pomoSecondsLeft = state.pomoSettings.shortBreakMins * 60;
+            } else {
+              state.pomoPhase = 'focus';
+              state.pomoSecondsLeft = state.pomoSettings.focusMins * 60;
+              pushNotification('⚡ Break Over!', 'Ready to lock in for your next Pomodoro session, Achu!');
+            }
+            renderAll();
+          } else {
+            state.pomoSecondsLeft -= 1;
+            const m = Math.floor(state.pomoSecondsLeft / 60);
+            const s = state.pomoSecondsLeft % 60;
+            const rEl = document.getElementById('pomo-time-readout');
+            if (rEl) rEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+          }
+        }
+      }, 1000);
+
+      // ======================================================================
+      // RENDER FUNCTIONS
+      // ======================================================================
+      let barChartInstance = null;
+
+      function renderAll() {
+        const m = getMode();
+        const s = getSurface();
+
+        // Body & Header Theme
+        const body = document.getElementById('app-body');
+        body.style.backgroundColor = s.bg;
+        body.style.color = s.text;
+
+        document.getElementById('ambient-top-glow').style.background = m.gradientTri;
+        const header = document.getElementById('app-header');
+        header.style.backgroundColor = s.bg + 'D9';
+        header.style.borderColor = s.border;
+
+        const logoBox = document.getElementById('brand-logo-box');
+        logoBox.style.backgroundImage = m.gradient;
+        logoBox.style.boxShadow = '0 0 20px ' + m.glow;
+
+        const modeBadge = document.getElementById('header-mode-badge');
+        modeBadge.style.backgroundImage = m.gradient;
+        modeBadge.textContent = m.emoji + ' ' + m.name;
+
+        const clockPill = document.getElementById('clock-pill');
+        clockPill.style.backgroundColor = s.cardInner;
+        clockPill.style.borderColor = m.borderGlow;
+        const pctEl = document.getElementById('live-24h-pct');
+        pctEl.style.backgroundColor = m.badgeBg;
+        pctEl.style.color = m.textAccent;
+
+        const alertBtn = document.getElementById('btn-enable-alerts');
+        alertBtn.style.backgroundImage = m.gradient;
+        alertBtn.style.color = '#0D0C0B';
+        alertBtn.style.boxShadow = '0 4px 14px -3px ' + m.glow;
+
+        const pwaBanner = document.getElementById('pwa-banner');
+        if (pwaBanner) {
+          pwaBanner.style.backgroundImage = m.gradientTri;
+          pwaBanner.style.boxShadow = '0 8px 24px -6px ' + m.glow;
+        }
+
+        renderNotifications();
+
+        // Quick Mode Bar
+        const qBar = document.getElementById('quick-mode-bar');
+        qBar.innerHTML = '';
+        Object.values(COLOR_MODES).forEach((cm) => {
+          const active = cm.id === state.colorModeKey;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'glow-elevate-btn px-3 py-1.5 text-xs font-semibold rounded-xl shrink-0 inline-flex items-center gap-1.5 ' + (active ? 'is-elevated' : '');
+          btn.style.backgroundImage = active ? cm.gradient : 'linear-gradient(135deg, ' + cm.primary + '26 0%, ' + cm.secondary + '1F 100%)';
+          btn.style.color = active ? '#0D0C0B' : s.text;
+          btn.style.border = '1px solid ' + (active ? 'rgba(255,255,255,0.3)' : cm.borderGlow);
+          btn.style.boxShadow = active ? '0 10px 22px -4px ' + cm.glowStrong : 'none';
+          btn.innerHTML = '<span>' + cm.emoji + '</span><span>' + cm.name + '</span>';
+          btn.addEventListener('click', function () {
+            state.colorModeKey = cm.id;
+            saveLocal('colorMode', cm.id);
+            renderAll();
+          });
+          qBar.appendChild(btn);
+        });
+
+        // Show/Hide Tabs
+        ['hub', 'workspace', 'callout', 'analytics', 'settings'].forEach((tid) => {
+          const sec = document.getElementById('tab-' + tid);
+          if (sec) {
+            if (state.activeTab === tid) sec.classList.remove('hidden');
+            else sec.classList.add('hidden');
+          }
+        });
+
+        // Render Shader Frames
+        ['voice', 'pomo', 'schedule'].forEach((sid) => {
+          const frame = document.getElementById('shader-frame-' + sid);
+          const inner = document.getElementById('shader-inner-' + sid);
+          if (frame && inner) {
+            frame.style.background = m.gradientTri;
+            frame.style.boxShadow = '0 10px 32px -10px ' + m.glow;
+            inner.style.backgroundColor = s.cardBg;
+            inner.style.color = s.text;
+          }
+        });
+
+        // Voice Hub Elements
+        document.getElementById('voice-shader-pill').style.backgroundImage = m.gradient;
+        const micBtn = document.getElementById('btn-mic-toggle');
+        micBtn.style.backgroundImage = m.gradient;
+        micBtn.style.boxShadow = state.isListening
+          ? '0 12px 28px -2px ' + m.glowStrong + ', 0 0 20px 3px ' + m.glow
+          : '0 6px 18px -3px ' + m.glow;
+        document.getElementById('mic-icon').textContent = state.isListening ? '🔴' : '🎙️';
+        document.getElementById('mic-label').textContent = state.isListening ? 'Listening...' : 'Tap & Speak';
+
+        const vBox = document.getElementById('voice-status-box');
+        vBox.style.backgroundColor = s.cardInner;
+        vBox.style.borderColor = state.isListening ? m.primary : s.border;
+        document.getElementById('voice-status-header').style.color = m.textAccent;
+
+        const subVoiceBtn = document.getElementById('btn-submit-voice');
+        subVoiceBtn.style.backgroundImage = m.gradient;
+        subVoiceBtn.style.boxShadow = '0 4px 14px -3px ' + m.glow;
+
+        const uploadLbl = document.getElementById('label-temp-upload');
+        uploadLbl.style.backgroundColor = s.cardInner;
+        uploadLbl.style.borderColor = m.borderGlow;
+        uploadLbl.style.color = m.textAccent;
+
+        // Quick Voice Chips
+        const chipsWrap = document.getElementById('quick-voice-chips');
+        chipsWrap.innerHTML = '<span class="text-[11px] font-semibold opacity-75 mr-1">Quick Voice Sim:</span>';
+        [
+          'Studied Algorithms for 45 minutes',
+          'Completed Workout for 40 minutes',
+          'Did Research on AI for 60 minutes',
+          'Finished DBMS Homework for 35 minutes',
+          'Start Pomodoro',
+          'Workout Mode'
+        ].forEach((sample) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'glow-elevate-btn text-[11px] px-2.5 py-1 rounded-lg border';
+          b.style.backgroundImage = 'linear-gradient(135deg, ' + m.primary + '1F 0%, ' + m.secondary + '14 100%)';
+          b.style.borderColor = m.borderGlow;
+          b.style.color = s.text;
+          b.textContent = '🎙️ "' + sample + '"';
+          b.addEventListener('click', function () {
+            processVoiceCommand(sample, 'voice');
+          });
+          chipsWrap.appendChild(b);
+        });
+
+        // Pomodoro Card Elements
+        const pBadge = document.getElementById('pomo-badge');
+        pBadge.style.backgroundColor = m.badgeBg;
+        pBadge.style.color = m.textAccent;
+        document.getElementById('pomo-title').textContent =
+          state.pomoPhase === 'focus'
+            ? 'Focus: ' + state.pomoSettings.linkedCategory
+            : state.pomoPhase === 'shortBreak'
+            ? 'Short Recharge Break'
+            : 'Long Recovery Break';
+
+        const editPomoBtn = document.getElementById('btn-jump-pomo-settings');
+        editPomoBtn.style.backgroundColor = s.cardInner;
+        editPomoBtn.style.borderColor = m.borderGlow;
+        editPomoBtn.style.color = m.textAccent;
+
+        const phaseMap = [
+          { id: 'focus', el: 'btn-phase-focus', label: 'Focus (' + state.pomoSettings.focusMins + 'm)' },
+          { id: 'shortBreak', el: 'btn-phase-short', label: 'Short (' + state.pomoSettings.shortBreakMins + 'm)' },
+          { id: 'longBreak', el: 'btn-phase-long', label: 'Long (' + state.pomoSettings.longBreakMins + 'm)' }
+        ];
+        phaseMap.forEach((p) => {
+          const pel = document.getElementById(p.el);
+          const act = state.pomoPhase === p.id;
+          pel.textContent = p.label;
+          pel.style.backgroundImage = act ? m.gradient : 'linear-gradient(135deg, ' + m.primary + '22 0%, ' + m.secondary + '18 100%)';
+          pel.style.color = act ? '#0D0C0B' : s.text;
+          pel.style.border = '1px solid ' + (act ? 'transparent' : m.borderGlow);
+        });
+
+        const pDisp = document.getElementById('pomo-display-box');
+        pDisp.style.backgroundColor = s.cardInner;
+        pDisp.style.borderColor = state.pomoRunning ? m.primary : s.border;
+        const pRead = document.getElementById('pomo-time-readout');
+        const pm = Math.floor(state.pomoSecondsLeft / 60);
+        const ps = state.pomoSecondsLeft % 60;
+        pRead.textContent = String(pm).padStart(2, '0') + ':' + String(ps).padStart(2, '0');
+        pRead.style.color = m.textAccent;
+        document.getElementById('pomo-sessions-count').textContent = state.completedPomodoros + ' 🔥';
+
+        // Populate Category Selects
+        ['select-pomo-category', 'select-task-category'].forEach((selId) => {
+          const sel = document.getElementById(selId);
+          if (!sel) return;
+          const prevVal = sel.value || state.pomoSettings.linkedCategory;
+          sel.innerHTML = '';
+          state.categories.forEach((c) => {
+            const opt = document.createElement('option');
+            opt.value = c.name;
+            opt.textContent = c.emoji + ' ' + c.name;
+            sel.appendChild(opt);
+          });
+          sel.value = prevVal;
+        });
+
+        const startBtn = document.getElementById('btn-pomo-start');
+        startBtn.style.backgroundImage = m.gradient;
+        startBtn.style.boxShadow = '0 6px 18px -3px ' + m.glow;
+        document.getElementById('pomo-play-icon').textContent = state.pomoRunning ? '⏸' : '▶';
+        document.getElementById('pomo-play-label').textContent = state.pomoRunning ? 'Pause' : 'Start';
+
+        const resetBtn = document.getElementById('btn-pomo-reset');
+        resetBtn.style.backgroundColor = s.cardInner;
+        resetBtn.style.borderColor = m.borderGlow;
+
+        // 24-Hour Schedule Engine Render
+        renderScheduleSection(m, s);
+
+        // Temp Vault Render
+        renderTempVault(m, s);
+
+        // Workspace Render
+        renderWorkspace(m, s);
+
+        // Gen Z Callout Render
+        renderCallout(m, s);
+
+        // Analytics Render
+        if (state.activeTab === 'analytics') {
+          renderAnalytics(m, s);
+        }
+
+        // Settings Render
+        renderSettings(m, s);
+
+        // Bottom Nav Render
+        renderBottomNav(m, s);
+      }
+
+      function renderScheduleSection(m, s) {
+        const sBadge = document.getElementById('schedule-badge');
+        sBadge.style.backgroundImage = m.gradient;
+
+        const simWrap = document.getElementById('schedule-sim-buttons');
+        simWrap.innerHTML = '<span class="text-[11px] opacity-70 mr-1">Test Schedule Alert:</span>';
+        [
+          { id: 'auto', label: 'Live Clock' },
+          { id: 'weekday_morning', label: '6–7 AM College' },
+          { id: 'weekday_evening', label: '5–6 PM Homework' },
+          { id: 'weekend_morning', label: 'Weekend Prompt' },
+          { id: 'weekend_unanswered_1hr', label: 'Weekend +1h Unanswered' }
+        ].forEach((b) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const act = state.simulatedDayMode === b.id;
+          btn.className = 'glow-elevate-btn px-2.5 py-1 text-xs font-bold rounded-xl';
+          btn.style.backgroundImage = act ? m.gradient : 'linear-gradient(135deg, ' + m.primary + '22 0%, ' + m.secondary + '18 100%)';
+          btn.style.color = act ? '#0D0C0B' : s.text;
+          btn.style.border = '1px solid ' + (act ? 'transparent' : m.borderGlow);
+          btn.textContent = b.label;
+          btn.addEventListener('click', function () {
+            state.simulatedDayMode = b.id;
+            if (b.id === 'weekday_morning') {
+              pushNotification('🌅 6:00 AM College Alert!', 'Achu, time to get ready for college! Pack your records & review notes.');
+            } else if (b.id === 'weekday_evening') {
+              pushNotification('🌇 5:00 PM Homework & Revision Alert!', 'Evening lock-in window open! Start your homework & daily revision.');
+            } else if (b.id === 'weekend_morning') {
+              pushNotification('🎉 Weekend Holiday Check-In!', 'What are you going to do today, Achu? Reply or I will suggest tasks in 1 hour!');
+            } else if (b.id === 'weekend_unanswered_1hr') {
+              pushNotification('⏰ 1 Hour Unanswered — Weekend Task Suggestions!', 'Suggested: Finish Compiler Design Homework (60m) + 45m Workout session 💪');
+            }
+            renderAll();
+          });
+          simWrap.appendChild(btn);
+        });
+
+        const now = new Date();
+        const hrs = now.getHours();
+        const isWknd = now.getDay() === 0 || now.getDay() === 6;
+        let info = {
+          badge: '⚡ 24-HOUR CLOCK ACTIVE',
+          title: '24h Clock Running Since 12:00 AM Midnight',
+          desc: 'Weekday alerts fire at 6:00–7:00 AM (College Prep) & 5:00–6:00 PM (Homework & Revision). Weekend holidays prompt your daily plan!',
+          suggestions: ['Studied for 45 minutes', 'Completed Workout for 30 minutes', 'Research paper reading 40 minutes']
+        };
+
+        if (state.simulatedDayMode === 'weekday_morning' || (state.simulatedDayMode === 'auto' && !isWknd && hrs >= 6 && hrs < 9)) {
+          info = {
+            badge: '🌅 WEEKDAY 6:00–7:00 AM COLLEGE ALERT',
+            title: 'Achu! Time to gear up for College 🎒🔥',
+            desc: 'Your 24-hour clock hit the 6:00–7:00 AM window. Pack your records, review today’s lecture schedule, and log your morning prep!',
+            suggestions: ['Log 20 minutes Morning Revision', 'Start Pomodoro']
+          };
+        } else if (state.simulatedDayMode === 'weekday_evening' || (state.simulatedDayMode === 'auto' && !isWknd && hrs >= 17 && hrs < 21)) {
+          info = {
+            badge: '🌇 WEEKDAY 5:00–6:00 PM HOMEWORK & REVISION ALERT',
+            title: 'Evening Lock-In: Homework & Daily Revision Window 📝⚡',
+            desc: 'It’s past 5:00 PM! Clear your pending college homework, revise today’s lectures, and update your Temp Vault.',
+            suggestions: ['Studied today lectures for 45 minutes', 'Completed Homework for 60 minutes']
+          };
+        } else if (state.simulatedDayMode === 'weekend_morning' || (state.simulatedDayMode === 'auto' && isWknd && !state.weekendResponded)) {
+          info = {
+            badge: '🎉 WEEKEND COLLEGE HOLIDAY CHECK-IN',
+            title: 'Happy Weekend Holiday, Achu! What are you going to do today? 🌟',
+            desc: 'Saturday & Sunday are college holidays! Tap or speak your plan below. (If unanswered for 1 hour, I will auto-suggest tasks for you!)',
+            suggestions: ['Deep Research & Project Sprint 60 minutes', 'Gym Workout + Assignment Cleanup 45 minutes']
+          };
+        } else if (state.simulatedDayMode === 'weekend_unanswered_1hr') {
+          info = {
+            badge: '⏰ 1 HOUR UNANSWERED WEEKEND FOLLOW-UP',
+            title: 'No response for 1 hour 👀 Here is your Smart Weekend Gameplan, Achu!',
+            desc: 'Since you didn’t reply to the morning holiday prompt, I scanned your pending backlog and curated 3 priority tasks for today:',
+            suggestions: [
+              'Complete Compiler Design homework 60 minutes',
+              'Submit Sprint Architecture assignment 40 minutes',
+              'Hit a 45 minutes Workout session'
+            ]
+          };
+        }
+
+        sBadge.textContent = info.badge;
+        document.getElementById('schedule-title').textContent = info.title;
+        document.getElementById('schedule-desc').textContent = info.desc;
+        const bBox = document.getElementById('schedule-banner-box');
+        bBox.style.backgroundColor = s.cardInner;
+        bBox.style.borderColor = m.borderGlow;
+
+        const sugWrap = document.getElementById('schedule-suggestions');
+        sugWrap.innerHTML = '';
+        info.suggestions.forEach((sg) => {
+          const sb = document.createElement('button');
+          sb.type = 'button';
+          sb.className = 'glow-elevate-btn px-3 py-1.5 text-xs font-bold rounded-xl text-black';
+          sb.style.backgroundImage = m.gradient;
+          sb.style.boxShadow = '0 4px 14px -3px ' + m.glow;
+          sb.textContent = '⚡ ' + sg;
+          sb.addEventListener('click', function () {
+            state.weekendResponded = true;
+            processVoiceCommand(sg, 'voice');
+          });
+          sugWrap.appendChild(sb);
+        });
+      }
+
+      function renderTempVault(m, s) {
+        const card = document.getElementById('temp-vault-card');
+        card.style.backgroundColor = s.cardBg;
+        card.style.borderColor = s.border;
+        document.getElementById('temp-count-badge').textContent = state.tempEntries.length;
+        document.getElementById('temp-synced-pill').style.backgroundImage = m.gradient;
+
+        const gotoBtn = document.getElementById('btn-goto-analytics');
+        gotoBtn.style.backgroundColor = s.cardInner;
+        gotoBtn.style.borderColor = m.borderGlow;
+        gotoBtn.style.color = m.textAccent;
+
+        const list = document.getElementById('temp-entries-list');
+        list.innerHTML = '';
+        state.tempEntries.forEach((entry) => {
+          const row = document.createElement('div');
+          row.className = 'rounded-xl p-3.5 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
+          row.style.backgroundColor = s.cardInner;
+          row.style.borderColor = s.border;
+
+          const attachHtml = entry.attachmentName
+            ? '<div class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg mt-1" style="background:' +
+              m.badgeBg +
+              ';color:' +
+              m.textAccent +
+              '">📎 Attached: ' +
+              entry.attachmentName +
+              '</div>'
+            : '';
+
+          row.innerHTML =
+            '<div class="space-y-1 min-w-0">' +
+            '<div class="flex items-center gap-2 flex-wrap">' +
+            '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md text-black" style="background-image:' +
+            m.gradient +
+            '">' +
+            entry.category +
+            '</span>' +
+            '<span class="text-xs font-bold px-2 py-0.5 rounded-md" style="background:' +
+            m.badgeBg +
+            ';color:' +
+            m.textAccent +
+            '">⏱️ ' +
+            entry.durationMins +
+            ' mins</span>' +
+            '<span class="text-[11px] opacity-70 font-mono">' +
+            (entry.source === 'voice' ? '🎙️ Spoken via Voice' : '📎 Uploaded / Updated') +
+            ' • ' +
+            entry.timestamp +
+            '</span>' +
+            '</div>' +
+            '<p class="text-sm font-semibold">"' +
+            entry.transcript +
+            '"</p>' +
+            attachHtml +
+            '</div>';
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2.5 py-1 rounded-lg border border-white/10 hover:bg-red-500/20 text-red-400 text-xs cursor-pointer';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', function () {
+            state.tempEntries = state.tempEntries.filter((x) => x.id !== entry.id);
+            saveLocal('tempEntries', state.tempEntries);
+            renderAll();
+          });
+          row.appendChild(delBtn);
+          list.appendChild(row);
+        });
+      }
+
+      function renderWorkspace(m, s) {
+        const hCard = document.getElementById('workspace-header-card');
+        hCard.style.backgroundColor = s.cardBg;
+        hCard.style.borderColor = m.borderGlow;
+        document.getElementById('workspace-pill').style.backgroundImage = m.gradient;
+        document.getElementById('btn-add-category').style.backgroundImage = m.gradient;
+
+        const fBar = document.getElementById('workspace-filter-bar');
+        fBar.innerHTML = '';
+        const allCategories = [{ id: 'all', name: 'All', emoji: '🗂️' }].concat(state.categories);
+        allCategories.forEach((cat) => {
+          const act = state.selectedCategoryFilter === cat.name;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'glow-elevate-btn px-3 py-1.5 text-xs font-bold rounded-xl shrink-0';
+          b.style.backgroundImage = act ? m.gradient : 'linear-gradient(135deg, ' + m.primary + '22 0%, ' + m.secondary + '18 100%)';
+          b.style.color = act ? '#0D0C0B' : s.text;
+          b.style.border = '1px solid ' + (act ? 'transparent' : m.borderGlow);
+          b.textContent = cat.emoji + ' ' + cat.name;
+          b.addEventListener('click', function () {
+            state.selectedCategoryFilter = cat.name;
+            renderAll();
+          });
+          fBar.appendChild(b);
+        });
+
+        const formTask = document.getElementById('form-add-task');
+        formTask.style.backgroundColor = s.cardBg;
+        formTask.style.borderColor = s.border;
+        document.getElementById('btn-save-task').style.backgroundImage = m.gradient;
+        const lblUp = document.getElementById('label-task-upload');
+        lblUp.style.backgroundColor = s.cardInner;
+        lblUp.style.borderColor = m.borderGlow;
+        lblUp.style.color = m.textAccent;
+
+        const tList = document.getElementById('workspace-tasks-list');
+        tList.innerHTML = '';
+        state.tasks
+          .filter((t) => state.selectedCategoryFilter === 'All' || t.category === state.selectedCategoryFilter)
+          .forEach((task) => {
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl p-4 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
+            card.style.backgroundColor = s.cardBg;
+            card.style.borderColor = task.completed ? m.borderGlow : s.border;
+
+            const left = document.createElement('div');
+            left.className = 'flex items-start gap-3';
+
+            const chk = document.createElement('button');
+            chk.type = 'button';
+            chk.className = 'mt-0.5 text-base cursor-pointer';
+            chk.textContent = task.completed ? '✅' : '⭕';
+            chk.addEventListener('click', function () {
+              task.completed = !task.completed;
+              saveLocal('tasks', state.tasks);
+              renderAll();
+            });
+
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'space-y-1';
+            bodyDiv.innerHTML =
+              '<div class="flex items-center gap-2 flex-wrap">' +
+              '<span class="text-sm sm:text-base font-bold ' +
+              (task.completed ? 'line-through opacity-65' : '') +
+              '">' +
+              task.title +
+              '</span>' +
+              '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md text-black" style="background-image:' +
+              m.gradient +
+              '">' +
+              task.category +
+              '</span>' +
+              '<span class="text-xs font-mono px-2 py-0.5 rounded" style="background:' +
+              m.badgeBg +
+              ';color:' +
+              m.textAccent +
+              '">' +
+              task.durationMins +
+              'm</span>' +
+              '</div>' +
+              '<p class="text-xs opacity-75">' +
+              (task.notes || '') +
+              '</p>' +
+              (task.attachment
+                ? '<div class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded" style="background:' +
+                  m.badgeBg +
+                  ';color:' +
+                  m.textAccent +
+                  '">📎 ' +
+                  task.attachment +
+                  '</div>'
+                : '');
+
+            left.appendChild(chk);
+            left.appendChild(bodyDiv);
+
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'px-2.5 py-1 rounded-lg border border-white/10 hover:bg-red-500/20 text-red-400 text-xs cursor-pointer';
+            del.textContent = 'Delete';
+            del.addEventListener('click', function () {
+              state.tasks = state.tasks.filter((x) => x.id !== task.id);
+              saveLocal('tasks', state.tasks);
+              renderAll();
+            });
+
+            card.appendChild(left);
+            card.appendChild(del);
+            tList.appendChild(card);
+          });
+      }
+
+      function renderCallout(m, s) {
+        const card = document.getElementById('callout-card');
+        card.style.backgroundColor = s.cardBg;
+        card.style.borderColor = m.borderGlow;
+
+        const badge = document.getElementById('callout-status-badge');
+        badge.style.backgroundImage = m.gradient;
+
+        const isRoast = state.genZRoastStyle === 'roast';
+        const rBtn = document.getElementById('btn-vibe-roast');
+        const hBtn = document.getElementById('btn-vibe-hype');
+        rBtn.style.backgroundImage = isRoast ? m.gradient : 'none';
+        rBtn.style.color = isRoast ? '#0D0C0B' : s.text;
+        rBtn.style.border = '1px solid ' + m.borderGlow;
+        hBtn.style.backgroundImage = !isRoast ? m.gradient : 'none';
+        hBtn.style.color = !isRoast ? '#0D0C0B' : s.text;
+        hBtn.style.border = '1px solid ' + m.borderGlow;
+
+        let emojiWall = '🔥👑📚💪⚡🎯';
+        let headline = '';
+        let subtext = '';
+
+        if (state.inactivityDays === 0) {
+          badge.textContent = '🔥 STREAK LOCKED IN (0 DAYS MISSED)';
+          headline = isRoast
+            ? 'W Aura, Achu! ' + state.streakDays + '-Day Study & Update Streak Active 👑🔥'
+            : 'Unstoppable Momentum! ' + state.streakDays + ' Days of Consistent Daily Logs 🌟🚀';
+          subtext = isRoast
+            ? 'You actually updated your Temp Vault today. Academic weapon status verified, no cap 💯✨'
+            : 'Your daily voice logs and study sessions are right on track. Keep stacking wins!';
+        } else if (state.inactivityDays === 1) {
+          badge.textContent = '⚠️ 24 HOURS WITHOUT STUDY / APP UPDATES';
+          emojiWall = '💀📉👀⏳🚨🥀';
+          headline = isRoast
+            ? 'Bro really ghosted his books for 24 hours straight 💀📉👀'
+            : 'Hey Achu! 24 Hours Since Your Last Study or Voice Log 🌱⚡';
+          subtext = isRoast
+            ? 'Your textbooks are filing a missing person report rn 😭 Tap the mic and log literally 20 mins of Study before your streak turns to dust 🥀'
+            : 'Even a quick 15-minute revision or voice update keeps your habit neural pathway alive!';
+        } else {
+          badge.textContent = '🚨 CRITICAL: 48+ HOURS OF RADIO SILENCE';
+          emojiWall = '💀🚨🔥😭📉🚒';
+          headline = isRoast
+            ? '48 HOURS MIA?! Bro is speedrunning academic cooked status 💀🔥🚒'
+            : '2+ Days Away! Time for a Comeback Arc Today, Achu 🔥🦅';
+          subtext = isRoast
+            ? 'Two whole days without studying or updating the Temp Vault?! Dopamine scroll really got you in a chokehold 😭 Lock in for 1 Pomodoro right now or accept the L 💀📉'
+            : 'Every comeback starts with a single 25-minute Pomodoro session. Hit Redeem below to reclaim your streak!';
+        }
+
+        document.getElementById('callout-emoji-wall').textContent = emojiWall;
+        document.getElementById('callout-headline').textContent = headline;
+        document.getElementById('callout-subtext').textContent = subtext;
+        document.getElementById('callout-sim-title').style.color = m.textAccent;
+
+        [0, 1, 2].forEach((d) => {
+          const b = document.getElementById('btn-inact-' + d);
+          const act = state.inactivityDays === d;
+          b.style.backgroundImage = act ? m.gradient : 'none';
+          b.style.color = act ? '#0D0C0B' : s.text;
+          b.style.border = '1px solid ' + m.borderGlow;
+        });
+
+        const redWrap = document.getElementById('callout-redeem-wrap');
+        const redBtn = document.getElementById('btn-redeem-streak');
+        redBtn.style.backgroundImage = m.gradient;
+        if (state.inactivityDays > 0) redWrap.classList.remove('hidden');
+        else redWrap.classList.add('hidden');
+      }
+
+      function renderAnalytics(m, s) {
+        const hCard = document.getElementById('analytics-header-card');
+        hCard.style.backgroundColor = s.cardBg;
+        hCard.style.borderColor = m.borderGlow;
+        document.getElementById('analytics-pill').style.backgroundImage = m.gradient;
+
+        const totals = {};
+        state.categories.forEach((c) => {
+          totals[c.name] = 0;
+        });
+        state.tempEntries.forEach((e) => {
+          totals[e.category] = (totals[e.category] || 0) + Number(e.durationMins || 0);
+        });
+
+        const labels = Object.keys(totals);
+        const dataVals = Object.values(totals);
+        const totalMins = dataVals.reduce((a, b) => a + b, 0);
+        const doneTasks = state.tasks.filter((t) => t.completed).length;
+        const score = Math.min(100, Math.round((totalMins / 240) * 55 + (doneTasks / Math.max(1, state.tasks.length)) * 30 + state.completedPomodoros * 5));
+
+        const scoreEl = document.getElementById('analytics-score-val');
+        scoreEl.textContent = score + '/100 🔥';
+        scoreEl.style.color = m.textAccent;
+
+        const kpiGrid = document.getElementById('analytics-kpi-grid');
+        kpiGrid.innerHTML = '';
+        [
+          { label: 'Total Tracked Time', val: (totalMins / 60).toFixed(1) + ' hrs', sub: totalMins + ' mins logged today', emoji: '⏱️' },
+          { label: 'Voice Temp Logs', val: state.tempEntries.length + ' updates', sub: 'Spoken & synced logs', emoji: '🎙️' },
+          { label: 'Tasks Completed', val: doneTasks + '/' + state.tasks.length, sub: 'Notion Workspace items', emoji: '✅' },
+          { label: 'Pomodoro Sessions', val: state.completedPomodoros + ' sessions', sub: 'Deep focus blocks', emoji: '🔥' }
+        ].forEach((k) => {
+          const box = document.createElement('div');
+          box.className = 'rounded-2xl p-4 border';
+          box.style.backgroundColor = s.cardBg;
+          box.style.borderColor = s.border;
+          box.innerHTML =
+            '<div class="flex items-center justify-between text-xs opacity-75"><span>' +
+            k.label +
+            '</span><span>' +
+            k.emoji +
+            '</span></div>' +
+            '<div class="text-xl sm:text-2xl font-black mt-1" style="color:' +
+            m.textAccent +
+            '">' +
+            k.val +
+            '</div>' +
+            '<div class="text-[11px] mt-0.5 opacity-70">' +
+            k.sub +
+            '</div>';
+          kpiGrid.appendChild(box);
+        });
+
+        const cCard = document.getElementById('analytics-chart-card');
+        cCard.style.backgroundColor = s.cardBg;
+        cCard.style.borderColor = s.border;
+
+        const ctx = document.getElementById('analytics-bar-chart');
+        if (ctx && window.Chart) {
+          if (barChartInstance) barChartInstance.destroy();
+          barChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                {
+                  label: 'Minutes Logged Today',
+                  data: dataVals,
+                  backgroundColor: labels.map((_, i) => (i % 2 === 0 ? m.primary : m.secondary)),
+                  borderRadius: 10
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false }
+              },
+              scales: {
+                x: { ticks: { color: s.muted }, grid: { display: false } },
+                y: { ticks: { color: s.muted }, grid: { color: 'rgba(255,255,255,0.06)' } }
+              }
+            }
+          });
+        }
+      }
+
+      function renderSettings(m, s) {
+        ['settings-theme-card', 'settings-pomo-card', 'settings-backup-card'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.style.backgroundColor = s.cardBg;
+          el.style.borderColor = s.border;
+        });
+        document.getElementById('settings-pill').style.backgroundImage = m.gradient;
+
+        const mGrid = document.getElementById('settings-modes-grid');
+        mGrid.innerHTML = '';
+        Object.values(COLOR_MODES).forEach((cm) => {
+          const act = cm.id === state.colorModeKey;
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl p-3.5 border cursor-pointer transition-all hover:-translate-y-1';
+          card.style.backgroundColor = s.cardInner;
+          card.style.borderColor = act ? cm.primary : s.border;
+          card.style.boxShadow = act ? '0 10px 24px -6px ' + cm.glow : 'none';
+          card.innerHTML =
+            '<div class="flex items-center justify-between mb-2">' +
+            '<span class="font-extrabold text-sm">' +
+            cm.emoji +
+            ' ' +
+            cm.name +
+            '</span>' +
+            '<div class="w-12 h-4 rounded-full" style="background-image:' +
+            cm.gradient +
+            '"></div>' +
+            '</div>' +
+            '<div class="text-xs font-semibold mb-1" style="color:' +
+            cm.textAccent +
+            '">' +
+            cm.subtitle +
+            '</div>' +
+            '<p class="text-[11px] opacity-75 leading-relaxed">' +
+            cm.theory +
+            '</p>';
+          card.addEventListener('click', function () {
+            state.colorModeKey = cm.id;
+            saveLocal('colorMode', cm.id);
+            renderAll();
+          });
+          mGrid.appendChild(card);
+        });
+
+        const sBar = document.getElementById('settings-surfaces-bar');
+        sBar.innerHTML = '<span class="text-xs font-bold mr-1">Surface Dimness:</span>';
+        Object.values(SURFACE_THEMES).forEach((st) => {
+          const act = st.id === state.surfaceKey;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'glow-elevate-btn px-3 py-1.5 text-xs font-bold rounded-xl';
+          b.style.backgroundImage = act ? m.gradient : 'none';
+          b.style.color = act ? '#0D0C0B' : s.text;
+          b.style.border = '1px solid ' + m.borderGlow;
+          b.textContent = st.name;
+          b.addEventListener('click', function () {
+            state.surfaceKey = st.id;
+            saveLocal('surfaceKey', st.id);
+            renderAll();
+          });
+          sBar.appendChild(b);
+        });
+
+        const shBtn = document.getElementById('btn-toggle-shader');
+        shBtn.style.backgroundImage = m.gradient;
+        shBtn.textContent = '🔥 Shader Card Flame: ' + (state.shaderFlameOn ? 'ON' : 'OFF');
+
+        const expBtn = document.getElementById('btn-export-json');
+        expBtn.style.backgroundImage = m.gradient;
+      }
+
+      function renderBottomNav(m, s) {
+        const nav = document.getElementById('bottom-nav');
+        nav.style.backgroundColor = s.bg + 'EB';
+        nav.style.borderColor = s.border;
+
+        const grid = document.getElementById('bottom-nav-grid');
+        grid.innerHTML = '';
+        [
+          { id: 'hub', label: 'Voice & Pomo', icon: '🔥' },
+          { id: 'workspace', label: 'Activities', icon: '🗂️' },
+          { id: 'callout', label: 'Gen Z Streak', icon: '⚡' },
+          { id: 'analytics', label: 'Analysis', icon: '📊' },
+          { id: 'settings', label: 'Settings', icon: '⚙️' }
+        ].forEach((tab) => {
+          const act = state.activeTab === tab.id;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'glow-elevate-btn flex flex-col items-center justify-center py-2 gap-0.5 rounded-2xl ' + (act ? 'is-elevated' : '');
+          b.style.backgroundImage = act ? m.gradient : 'linear-gradient(135deg, ' + m.primary + '22 0%, ' + m.secondary + '16 100%)';
+          b.style.color = act ? '#0D0C0B' : s.text;
+          b.style.border = '1px solid ' + (act ? 'transparent' : m.borderGlow);
+          b.style.boxShadow = act ? '0 10px 22px -4px ' + m.glowStrong : 'none';
+          b.innerHTML = '<span class="text-sm">' + tab.icon + '</span><span class="text-[10px] font-extrabold tracking-tight">' + tab.label + '</span>';
+          b.addEventListener('click', function () {
+            state.activeTab = tab.id;
+            renderAll();
+          });
+          grid.appendChild(b);
+        });
+      }
+
+      // ======================================================================
+      // EVENT LISTENERS
+      // ======================================================================
+      document.getElementById('btn-close-pwa-banner').addEventListener('click', function () {
+        document.getElementById('pwa-banner').style.display = 'none';
+      });
+
+      document.getElementById('btn-next-notif').addEventListener('click', function () {
+        if (state.notifications.length > 1) {
+          state.notifications.shift();
+          renderNotifications();
+        }
+      });
+
+      document.getElementById('btn-enable-alerts').addEventListener('click', function () {
+        if ('Notification' in window) {
+          Notification.requestPermission().then(function (perm) {
+            if (perm === 'granted') {
+              pushNotification('🔔 Android & PC System Alerts Active!', 'Your 6 AM College, 5 PM Homework & Weekend Check-ins will now notify your device!');
+            } else {
+              pushNotification('⚡ In-App Dual-Gradient Alerts Active', 'All scheduled notifications will glow right inside this top bar.');
+            }
+          });
+        } else {
+          pushNotification('⚡ In-App Dual-Gradient Alerts Active', 'All scheduled notifications are armed.');
+        }
+      });
+
+      document.getElementById('btn-mic-toggle').addEventListener('click', toggleSpeechRecognition);
+
+      document.getElementById('form-voice-bar').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('input-voice-manual');
+        if (!inp.value.trim()) return;
+        processVoiceCommand(inp.value, 'voice');
+        inp.value = '';
+      });
+
+      document.getElementById('input-temp-file').addEventListener('change', function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (f) {
+          state.tempUploadFile = f.name;
+          document.getElementById('temp-upload-name').textContent = f.name;
+        }
+      });
+
+      document.getElementById('btn-jump-pomo-settings').addEventListener('click', function () {
+        state.activeTab = 'settings';
+        renderAll();
+      });
+
+      document.getElementById('btn-phase-focus').addEventListener('click', function () {
+        state.pomoRunning = false;
+        state.pomoPhase = 'focus';
+        state.pomoSecondsLeft = state.pomoSettings.focusMins * 60;
+        renderAll();
+      });
+      document.getElementById('btn-phase-short').addEventListener('click', function () {
+        state.pomoRunning = false;
+        state.pomoPhase = 'shortBreak';
+        state.pomoSecondsLeft = state.pomoSettings.shortBreakMins * 60;
+        renderAll();
+      });
+      document.getElementById('btn-phase-long').addEventListener('click', function () {
+        state.pomoRunning = false;
+        state.pomoPhase = 'longBreak';
+        state.pomoSecondsLeft = state.pomoSettings.longBreakMins * 60;
+        renderAll();
+      });
+
+      document.getElementById('btn-pomo-start').addEventListener('click', function () {
+        state.pomoRunning = !state.pomoRunning;
+        renderAll();
+      });
+      document.getElementById('btn-pomo-reset').addEventListener('click', function () {
+        state.pomoRunning = false;
+        if (state.pomoPhase === 'focus') state.pomoSecondsLeft = state.pomoSettings.focusMins * 60;
+        else if (state.pomoPhase === 'shortBreak') state.pomoSecondsLeft = state.pomoSettings.shortBreakMins * 60;
+        else state.pomoSecondsLeft = state.pomoSettings.longBreakMins * 60;
+        renderAll();
+      });
+
+      document.getElementById('select-pomo-category').addEventListener('change', function (e) {
+        state.pomoSettings.linkedCategory = e.target.value;
+        saveLocal('pomoSettings', state.pomoSettings);
+        renderAll();
+      });
+
+      document.getElementById('btn-goto-analytics').addEventListener('click', function () {
+        state.activeTab = 'analytics';
+        renderAll();
+      });
+
+      document.getElementById('form-add-category').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const nameInp = document.getElementById('input-cat-name');
+        const emojiInp = document.getElementById('input-cat-emoji');
+        const cname = nameInp.value.trim();
+        if (!cname) return;
+        state.categories.push({
+          id: cname.toLowerCase().replace(/\s+/g, '-'),
+          name: cname,
+          emoji: emojiInp.value.trim() || '⚡',
+          targetMins: 60
+        });
+        saveLocal('categories', state.categories);
+        nameInp.value = '';
+        pushNotification('✨ Custom Category Added', cname + ' is now available in Voice & Workspace!');
+        renderAll();
+      });
+
+      document.getElementById('input-task-file').addEventListener('change', function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (f) {
+          state.taskUploadFile = f.name;
+          document.getElementById('task-upload-label').textContent = f.name;
+        }
+      });
+
+      document.getElementById('form-add-task').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const tInp = document.getElementById('input-task-title');
+        const cSel = document.getElementById('select-task-category');
+        const dInp = document.getElementById('input-task-duration');
+        const nInp = document.getElementById('input-task-notes');
+        if (!tInp.value.trim()) return;
+
+        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const item = {
+          id: 'task-' + Date.now(),
+          title: tInp.value.trim(),
+          category: cSel.value || 'Study',
+          durationMins: Number(dInp.value) || 30,
+          completed: false,
+          notes: nInp.value.trim() || 'Added to Notion Workspace',
+          attachment: state.taskUploadFile || '',
+          updatedAt: 'Today, ' + timeNow
+        };
+        state.tasks.unshift(item);
+        saveLocal('tasks', state.tasks);
+
+        state.tempEntries.unshift({
+          id: 'temp-' + Date.now(),
+          transcript: 'Workspace update: "' + item.title + '"',
+          category: item.category,
+          durationMins: item.durationMins,
+          timestamp: timeNow,
+          source: item.attachment ? 'upload' : 'workspace',
+          attachmentName: item.attachment
+        });
+        saveLocal('tempEntries', state.tempEntries);
+
+        tInp.value = '';
+        nInp.value = '';
+        state.taskUploadFile = '';
+        document.getElementById('task-upload-label').textContent = 'Upload Assignment / Snap';
+        pushNotification('📂 Workspace & Temp Vault Updated', 'Added "' + item.title + '"');
+        renderAll();
+      });
+
+      document.getElementById('btn-vibe-roast').addEventListener('click', function () {
+        state.genZRoastStyle = 'roast';
+        saveLocal('genZRoastStyle', 'roast');
+        renderAll();
+      });
+      document.getElementById('btn-vibe-hype').addEventListener('click', function () {
+        state.genZRoastStyle = 'hype';
+        saveLocal('genZRoastStyle', 'hype');
+        renderAll();
+      });
+
+      [0, 1, 2].forEach((d) => {
+        document.getElementById('btn-inact-' + d).addEventListener('click', function () {
+          state.inactivityDays = d;
+          saveLocal('inactivityDays', d);
+          if (d === 1) pushNotification('💀 24h Inactivity Callout!', 'Bro really ghosted his books for 1 full day 😭 Tap the mic rn!');
+          if (d === 2) pushNotification('🚨 48h+ Emergency Academic Alert!', '2 days with zero study updates?! Lock in for 25m right now 💀🔥');
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-redeem-streak').addEventListener('click', function () {
+        state.inactivityDays = 0;
+        state.streakDays += 1;
+        saveLocal('inactivityDays', 0);
+        saveLocal('streakDays', state.streakDays);
+        processVoiceCommand('Studied core subjects for 30 minutes to redeem streak', 'voice');
+      });
+
+      document.getElementById('btn-toggle-shader').addEventListener('click', function () {
+        state.shaderFlameOn = !state.shaderFlameOn;
+        saveLocal('shaderFlameOn', state.shaderFlameOn);
+        renderAll();
+      });
+
+      document.getElementById('input-set-focus').addEventListener('change', function (e) {
+        const val = Math.max(1, Number(e.target.value) || 25);
+        state.pomoSettings.focusMins = val;
+        saveLocal('pomoSettings', state.pomoSettings);
+        if (state.pomoPhase === 'focus' && !state.pomoRunning) state.pomoSecondsLeft = val * 60;
+        renderAll();
+      });
+      document.getElementById('input-set-short').addEventListener('change', function (e) {
+        const val = Math.max(1, Number(e.target.value) || 5);
+        state.pomoSettings.shortBreakMins = val;
+        saveLocal('pomoSettings', state.pomoSettings);
+        if (state.pomoPhase === 'shortBreak' && !state.pomoRunning) state.pomoSecondsLeft = val * 60;
+        renderAll();
+      });
+      document.getElementById('input-set-long').addEventListener('change', function (e) {
+        const val = Math.max(1, Number(e.target.value) || 15);
+        state.pomoSettings.longBreakMins = val;
+        saveLocal('pomoSettings', state.pomoSettings);
+        if (state.pomoPhase === 'longBreak' && !state.pomoRunning) state.pomoSecondsLeft = val * 60;
+        renderAll();
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', function () {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'achu_pulse_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        pushNotification('💾 Backup Exported', 'Downloaded JSON snapshot for your future database!');
+      });
+
+      // Initial Render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
